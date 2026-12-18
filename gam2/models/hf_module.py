@@ -1,4 +1,4 @@
-"""HF prediction module (Eqs. (6)-(11) of the paper).
+"""HF prediction module (Eqs. (6)-(8) of the paper).
 
 The module receives the concatenation of the quality-gated expert predictions
 and the base feature (Eq. (6)):

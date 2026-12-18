@@ -112,7 +112,7 @@ class TestArchitecture(unittest.TestCase):
         self.assertTrue(torch.allclose(total, torch.ones_like(total), atol=1e-6))
 
     def test_variance_is_non_negative(self):
-        # Eq. (11): var = sum_j sigma_j^2 h_j^2 >= 0
+        # Eq. (8): var = sum_j sigma_j^2 h_j^2 >= 0
         layer = BayesianLinear(6, 1)
         _, var = layer(torch.randn(4, 6))
         self.assertTrue((var >= 0).all())
