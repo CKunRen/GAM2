@@ -5,10 +5,11 @@ Reference implementation of the network and training procedure described in
 > *Unified Fidelity-Agnostic Multi-Fidelity Modeling via Dual-Gated
 > Mixture-of-Experts and Bayesian Learning*
 
-The package includes the model, end-to-end training, and active learning.
-The scripts for Examples 3 and 4 generate their own inputs and responses.
-No precomputed benchmark datasets, ONERA M6 scripts, CFD data, or mesh files
-are distributed here.
+This release contains the model, the training procedure and the gate-guided
+active-learning sampler. It contains **no benchmark data**: the library is
+meant to be imported, and the two reference examples in `examples/` generate
+their own data from the published formulas and reproduce the reported
+benchmarks at the published configuration.
 
 ## What is included
 
@@ -19,10 +20,10 @@ are distributed here.
 | Inter-expert routing gates | `gam2/models/gating.py` | Eqs. (3)–(4) |
 | Expert quality gates | `gam2/models/gating.py` | Eq. (5) |
 | HF prediction module and fusion | `gam2/models/hf_module.py` | Eqs. (6)–(8) |
-| Bayesian output layer (mean / variance / KL) | `gam2/models/bayesian_linear.py` | Eqs. (7), (8), (10) |
-| Loss functions | `gam2/training/losses.py` | Section 2.1.3.1 |
+| Bayesian output layer (mean / variance / KL) | `gam2/models/bayesian_linear.py` | Eqs. (9)–(11) |
+| Loss functions | `gam2/training/losses.py` | Eqs. (12)–(17) |
 | End-to-end trainer | `gam2/training/trainer.py` | Section 2.1.3 |
-| Gate-guided active learning (GALSA) | `gam2/active_learning/` | Section 2.2 |
+| Gate-guided active learning (GALSA) | `gam2/active_learning/` | Algorithm 1 |
 | Reference examples (Example 3 and Example 4) | `examples/` | Section 3 |
 
 ## Installation
@@ -48,7 +49,7 @@ model = DGMoEBNN(
 
 x = torch.randn(8, 10)
 mu, var, preds, q, alphas = model(x)
-# mu, var : (8, 1)      predictive mean and variance, Eqs. (7)-(8)
+# mu, var : (8, 1)      predictive mean and variance, Eq. (10)-(11)
 # preds   : list of s-1 LF predictions
 # q       : list of s-1 quality gates, Eq. (5)
 # alphas  : {(i, j): alpha_ij}, Eq. (3)
@@ -94,30 +95,14 @@ history = trainer.train(datasets, torch.device('cpu'), mode='e2e',
                         e2e_epochs=1000, e2e_hf_weight=5.0)
 ```
 
-During each joint update, the HF term is
-`e2e_hf_weight * mean((mu - y_hf)**2) + kl_weight * KL / n_hf`.
-The mean covers samples and response components. The KL term uses the full
-HF training count even for mini-batches of LF data. For the example-specific
-weights and training settings, see the two scripts in `examples/`.
-
-## Active learning
-
-Use `GASA` for the active-learning loop. Version 1.1.1 defaults to
-`train_mode="e2e"`, the training path used by both reference examples.
-After acquisition, a full retraining step creates fresh parameters from
-the original model configuration. Fine-tuning retains the current weights.
-
-Set `variance_filter=True` in the `GASA` constructor for the post-clustering
-rule in Section 2.2.1, Steps 2-4. The number of cells is 10 for d < 10,
-20 for 10 ≤ d ≤ 20, and d otherwise. The filter retains cell maxima
-at or above 90% of the largest variance for d ≤ 20, or 95% for d > 20.
-The default `False` preserves the earlier batch-size policy.
-See `tests/test_retraining.py` for a minimal CPU run of both options.
+The objective is the multi-task loss of Eq. (17): the mean squared error of
+each expert, the HF loss of Eq. (14) (`MSE + KL/N`), and the gate-sparsity
+penalty of Eq. (16).
 
 ## Tests
 
 ```bash
-python -m unittest discover -s tests -v
+python tests/test_architecture.py
 ```
 
 The checks verify the widths and activations of the configuration table

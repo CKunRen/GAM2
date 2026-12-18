@@ -5,7 +5,7 @@ The module assembles the four components of the paper:
 1. base class module            Eq. (1)
 2. expert modules               Eq. (2)
 3. dual-level gating            Eqs. (3)-(5)
-4. HF prediction module         Eqs. (6)-(8)
+4. HF prediction module         Eqs. (6)-(11)
 
 Routing is the sum over all other experts, Eq. (4).  Because the expert features
 themselves depend on the routed inputs, (4) is a coupled system; it is solved by
@@ -41,7 +41,7 @@ class DGMoEBNN(nn.Module):
                  routing_exchanges: int = 1, routing_init: float = -2.0,
                  bayesian_bias: bool = False, residual: bool = True):
         super().__init__()
-        # Retain the constructor arguments for a fresh GALSA fit.
+        # Keep the architecture settings for a fresh fit after acquisition.
         self._init_kwargs = dict(
             input_dim=input_dim, num_lf_models=num_lf_models,
             hidden_size=hidden_size, output_dim=output_dim,
@@ -51,7 +51,6 @@ class DGMoEBNN(nn.Module):
             hf_layers=hf_layers, gate_hidden=gate_hidden,
             routing_exchanges=routing_exchanges, routing_init=routing_init,
             bayesian_bias=bayesian_bias, residual=residual)
-
         if num_lf_models < 1:
             raise ValueError('at least one low-fidelity model is required')
         self.input_dim = input_dim
@@ -131,7 +130,7 @@ class DGMoEBNN(nn.Module):
         return mu, var, preds, q_list, alphas
 
     def kl_divergence(self) -> torch.Tensor:
-        """KL divergence of the Bayesian output layer (Eq. (10))."""
+        """KL divergence of the Bayesian output layer (Eq. (14))."""
         return self.hf_module.kl_divergence()
 
     # ------------------------------------------------------------------

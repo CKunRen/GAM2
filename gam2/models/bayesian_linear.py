@@ -2,14 +2,14 @@
 
 Only the output layer of the HF module is Bayesian.  The weights follow
 
-    w_ij ~ N(mu_ij, sigma_ij^2)                            (Section 2.1.2)
+    w_ij ~ N(mu_ij, sigma_ij^2)                            (Eq. (9))
 
 and the predictive mean and variance are obtained analytically:
 
-    mu_hat  = sum_j mu_ij h_j + b                          (Eq. (7))
-    var_hat = sum_j sigma_ij^2 h_j^2                       (Eq. (8))
+    mu_hat  = sum_j mu_ij h_j + b                          (Eq. (10))
+    var_hat = sum_j sigma_ij^2 h_j^2                       (Eq. (11))
 
-The variance is induced by output-layer weight uncertainty. No observation-noise term is
+The variance is the output-layer *weight* variance; no observation-noise term is
 added.
 """
 

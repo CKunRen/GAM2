@@ -33,7 +33,7 @@ class GASA:
                  K: int = 3, epsilon: float = 0.01, gamma: float = 0.2,
                  max_iterations: int = 50, base_lr: float = 0.001,
                  lambda_gate: float = 0.01, n_candidates: int = 1000,
-                 verbose: bool = True, train_mode: str = 'e2e',
+                 verbose: bool = True, train_mode: str = 'two_stage',
                  initial_train_kwargs: dict = None,
                  retrain_train_kwargs: dict = None,
                  finetune_train_kwargs: dict = None,
@@ -43,8 +43,7 @@ class GASA:
                  normalize_rg: bool = False,
                  cost_exponent: float = 1.0,
                  high_dim_threshold: int = 20,
-                 n_base_override: int = None,
-                 variance_filter: bool = False):
+                 n_base_override: int = None):
         """
         Args:
             model: DG-MoE-BNN model
@@ -61,7 +60,6 @@ class GASA:
             base_lr: base learning rate
             lambda_gate: gate sparsity weight
             n_candidates: number of candidate samples per iteration
-            variance_filter: use the post-clustering variance threshold in Section 2.2.1.
             verbose: print progress
         """
         self.model = model
@@ -78,7 +76,6 @@ class GASA:
         self.base_lr = base_lr
         self.lambda_gate = lambda_gate
         self.verbose = verbose
-        self.variance_filter = variance_filter
         self.train_mode = train_mode
         self.initial_train_kwargs = initial_train_kwargs or {}
         self.retrain_train_kwargs = retrain_train_kwargs or {}
@@ -209,25 +206,13 @@ class GASA:
                             print(f"  Gate stability G={G_ratio:.4f} < γ={self.gamma}, "
                                   f"switching to fine-tune only.")
 
-            if self.verbose and not self.variance_filter:
+            if self.verbose:
                 print(f"  Batch size N_U = {n_u}")
 
-            # Section 2.2.1, Steps 2-4. The number of retained candidates
-            # is determined after clustering. Keep the old branch available.
-            if self.variance_filter:
-                d = self.input_dim
-                n_base = 10 if d < 10 else (20 if d <= 20 else d)
-                points = self.sample_selector.select_samples(self.model, n_base, device)
-                with torch.no_grad():
-                    X = torch.as_tensor(points, dtype=torch.float32, device=device)
-                    v = self.model(X, stage=2)[1].sum(dim=1).cpu().numpy()
-                eta = 0.90 if d <= 20 else 0.95
-                selected_x = points[v >= eta * v.max()]
-                n_u = len(selected_x)
-            else:
-                selected_x = self.sample_selector.select_samples(
-                    self.model, n_u, device
-                )
+            # 2-4. Select input sample locations
+            selected_x = self.sample_selector.select_samples(
+                self.model, n_u, device
+            )
 
             if self.verbose:
                 print(f"  Selected {len(selected_x)} sample locations")
